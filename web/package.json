@@ -1,0 +1,26 @@
+{
+  "name": "aether-observatory-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Aether Observatory — 3D WebGL Fire TV screensaver frontend",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "node dev/mock-server.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/sora": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "satellite.js": "^7.2.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}
