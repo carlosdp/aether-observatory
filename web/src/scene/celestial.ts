@@ -1,5 +1,5 @@
 /**
- * Act 3 — the Celestial Dome.
+ * Act 4 — the Celestial Dome.
  *
  * A translucent celestial sphere (RA/Dec graticule + ecliptic) fixed in the
  * inertial frame while Earth turns beneath it at the sidereal rate, carrying
@@ -546,7 +546,7 @@ export class CelestialDome {
     this.callouts = out;
   }
 
-  /** D-pad Up in Act 3: jump to the next alert. */
+  /** D-pad Up in Act 4: jump to the next alert. */
   cycleFocus(): void {
     if (!this.plotted.length) return;
     this.focusIndex = (this.focusIndex + 1) % this.plotted.length;

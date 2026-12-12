@@ -1,5 +1,5 @@
 /**
- * Director — the five-act choreography and the single continuous camera.
+ * Director — the six-act choreography and the single continuous camera.
  *
  * Every Act describes its ideal camera as a Pose (look-at target, direction
  * from target to camera, distance, up, field of view, screen pan). The
@@ -9,13 +9,14 @@
  */
 import * as THREE from 'three';
 import { AU_UNITS, CELESTIAL_R, EARTH_ORRERY_SCALE, ORRERY_VIEW, orreryViewDir, type Ephemeris } from './astro';
+import type { RaceReplay } from './f1/replay';
 import type { HomeMarker } from './scene/home';
 import type { Telescope } from './scene/telescope';
 import { DEG, clamp, damp, easeInOutCubic, lerp, saturate, smoothstep, tangentFrame } from './util';
 
-export const ACT_COUNT = 5;
-export const ACT_NAMES = ['', 'LIVING EARTH', 'ORBITAL SHELL', 'CELESTIAL DOME', 'INNER SOLAR SYSTEM', 'TELESCOPE WINDOW'] as const;
-export const ACT_NUMERALS = ['', 'I', 'II', 'III', 'IV', 'V'] as const;
+export const ACT_NAMES = ['', 'LIVING EARTH', 'GRAND PRIX', 'ORBITAL SHELL', 'CELESTIAL DOME', 'INNER SOLAR SYSTEM', 'TELESCOPE WINDOW'] as const;
+export const ACT_NUMERALS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'] as const;
+export const ACT_COUNT = ACT_NAMES.length - 1;
 
 export class Pose {
   readonly target = new THREE.Vector3();
@@ -44,6 +45,7 @@ export interface DirectorDeps {
   camera: THREE.PerspectiveCamera;
   eph: Ephemeris;
   home: HomeMarker;
+  replay: RaceReplay;
   telescope: Telescope;
   demo: boolean;
 }
@@ -52,8 +54,8 @@ export class Director {
   act = 1;
   actTime = 0;
   locked = false;
-  /** Smoothed presence of each Act's layers, index 1..5. */
-  readonly weights = [0, 0, 0, 0, 0, 0];
+  /** Smoothed presence of each Act's layers, index 1..6. */
+  readonly weights = new Array<number>(ACT_COUNT + 1).fill(0);
   /** 0 near Earth → 1 once the camera has pulled out to the orrery. */
   orreryMix = 0;
   /** True while the camera is gliding between Acts. */
@@ -64,6 +66,7 @@ export class Director {
 
   private readonly camera: THREE.PerspectiveCamera;
   private readonly eph: Ephemeris;
+  private readonly replay: RaceReplay;
   private readonly home: HomeMarker;
   private readonly telescope: Telescope;
   private readonly demo: boolean;
@@ -86,6 +89,7 @@ export class Director {
   constructor(deps: DirectorDeps) {
     this.camera = deps.camera;
     this.eph = deps.eph;
+    this.replay = deps.replay;
     this.home = deps.home;
     this.telescope = deps.telescope;
     this.demo = deps.demo;
@@ -93,15 +97,17 @@ export class Director {
 
   /** Seconds an Act stays on screen in the ambient loop. */
   duration(act: number): number {
-    if (act === 5) return this.telescope.duration(this.demo);
+    if (act === 2) return this.replay.duration;
+    if (act === 6) return this.telescope.duration(this.demo);
     if (this.demo) return 18;
-    return [0, 100, 105, 112, 108][act] ?? 100;
+    return [0, 100, 0, 105, 112, 108][act] ?? 100;
   }
 
   /** Boot: either jump straight into an Act or play the opening approach into Act 1. */
   boot(act: number | null): void {
     this.act = act ?? 1;
     this.actTime = 0;
+    if (this.act === 2) this.replay.begin();
     this.evaluate(this.act, this.goal);
     this.pose.copy(this.goal);
     if (act === null) {
@@ -116,12 +122,13 @@ export class Director {
       this.tT = 1;
       this.weights[this.act] = 1;
     }
-    if (this.act === 5) this.telescope.begin(this.demo, act !== null);
+    if (this.act === 6) this.telescope.begin(this.demo, act !== null);
     this.apply();
   }
 
   setAct(act: number, opts: { manual?: boolean; instant?: boolean } = {}): void {
     const next = ((Math.round(act) - 1 + ACT_COUNT * 10) % ACT_COUNT) + 1;
+    if (next === 2) this.replay.begin();
     if (next === this.act && !opts.instant) {
       this.actTime = 0;
       return;
@@ -129,10 +136,10 @@ export class Director {
     const prev = this.act;
     this.act = next;
     this.actTime = 0;
-    if (prev === 5 && next !== 5) this.telescope.end();
+    if (prev === 6 && next !== 6) this.telescope.end();
 
     if (opts.instant) {
-      if (next === 5) this.telescope.begin(this.demo, true);
+      if (next === 6) this.telescope.begin(this.demo, true);
       this.evaluate(next, this.goal);
       this.pose.copy(this.goal);
       this.tT = 1;
@@ -140,12 +147,12 @@ export class Director {
     } else {
       this.from.copy(this.pose);
       this.tT = 0;
-      const far = prev === 4 || next === 4;
+      const far = prev === 5 || next === 5;
       let dur = far ? 7.5 : 5.2;
       if (this.demo) dur = far ? 3.4 : 2.6;
       if (opts.manual) dur *= 0.62;
       this.tDur = dur;
-      if (next === 5) this.telescope.begin(this.demo, false, dur);
+      if (next === 6) this.telescope.begin(this.demo, false, dur);
     }
     this.onActChange?.(next, prev);
   }
@@ -187,7 +194,10 @@ export class Director {
         out.panY = -0.1;
         break;
       }
-      case 2: {
+      case 2:
+        this.replay.pose(out, eph.gmst);
+        break;
+      case 3: {
         // Close oblique orbit around Home with the horizon dome rising toward the top of frame.
         const h = this.home.inertial;
         tangentFrame(h, this.v1, this.v2);
@@ -202,7 +212,7 @@ export class Director {
         out.panY = 0.05;
         break;
       }
-      case 3: {
+      case 4: {
         // Pull back until the whole celestial sphere floats in frame.
         const az = T * 0.012 + 0.6;
         const el = (20 + 6 * Math.sin(T * 0.014)) * DEG;
@@ -213,7 +223,7 @@ export class Director {
         out.panY = -0.035 * out.dist;
         break;
       }
-      case 4: {
+      case 5: {
         // Over the ecliptic, abeam of the Sun–Earth line: Earth shows its terminator
         // in the foreground while the Sun and inner planets fill the middle distance.
         orreryViewDir(eph, ORRERY_VIEW.psiDeg + 13 * Math.sin(T * 0.016), ORRERY_VIEW.elDeg + 4 * Math.sin(T * 0.021), out.dir);
@@ -255,10 +265,12 @@ export class Director {
     this.elapsed += dt;
     this.actTime += dt;
 
+    if (this.act === 2) this.replay.advance(dt);
+
     // ambient cycling
     if (!this.locked) {
-      if (this.act === 5) {
-        if (this.telescope.finished || this.actTime > this.duration(5) + 25 || (!this.telescope.hasImages && this.actTime > this.duration(5))) {
+      if (this.act === 6) {
+        if (this.telescope.finished || this.actTime > this.duration(6) + 25 || (!this.telescope.hasImages && this.actTime > this.duration(6))) {
           this.next(false);
         }
       } else if (this.actTime > this.duration(this.act)) {

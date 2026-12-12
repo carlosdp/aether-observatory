@@ -1,10 +1,10 @@
 /**
  * Boot configuration, read once from the URL query string.
  *
- *   ?act=1..5      jump straight to an Act on boot (no opening transition)
+ *   ?act=1..6      jump straight to an Act on boot (no opening transition)
  *   ?lock=1        disable automatic Act cycling
  *   ?cascade=1     start the 24h cascade replay immediately
- *   ?demo=1        fast cycling (18 s per Act) for demo recordings
+ *   ?demo=1        fast cycling (shortened Acts) for demo recordings
  *   ?lat=&lon=&city=   Home Location (default San Francisco)
  *   ?hud=0         start with the HUD hidden
  *   ?time=ISO      pin the simulated clock to a UTC instant (verification aid)
@@ -40,7 +40,7 @@ export function readConfig(search: string = window.location.search): AppConfig {
   const q = new URLSearchParams(search);
 
   const actRaw = finite(q.get('act'));
-  const act = actRaw !== null && actRaw >= 1 && actRaw <= 5 ? Math.round(actRaw) : null;
+  const act = actRaw !== null && actRaw >= 1 && actRaw <= 6 ? Math.round(actRaw) : null;
 
   const lat = finite(q.get('lat'));
   const lon = finite(q.get('lon'));

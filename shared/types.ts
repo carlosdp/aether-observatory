@@ -39,7 +39,7 @@ export interface ObservatorySnapshot {
 
   /**
    * Unified chronological timeline of notable events from the last 24h
-   * used for the Act 3 "24-Hour Cascade" replay sweep and dynamic interrupts.
+   * used for the Act 4 "24-Hour Cascade" replay sweep and dynamic interrupts.
    */
   timeline24h: TimelineEvent[];
 }

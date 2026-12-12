@@ -22,7 +22,7 @@ export const LUNAR_DISTANCE_KM = 384400;
 
 /** Scene units per astronomical unit (Earth radius = 1 unit; orrery is schematic). */
 export const AU_UNITS = 240;
-/** Radius of the celestial sphere drawn around Earth in Act 3. */
+/** Radius of the celestial sphere drawn around Earth in Act 4. */
 export const CELESTIAL_R = 9;
 /** Earth system magnification once the camera has pulled out to the orrery. */
 export const EARTH_ORRERY_SCALE = 10;
@@ -36,7 +36,7 @@ const EARTH_RADIUS_LD = EARTH_RADIUS_KM / LUNAR_DISTANCE_KM;
 /**
  * Near-Earth lens for the orrery.
  *
- * In Act 4 the Earth–Moon system is drawn enormously magnified (the globe is
+ * In Act 5 the Earth–Moon system is drawn enormously magnified (the globe is
  * `EARTH_ORRERY_SCALE` units across where it should be a speck, and the Moon's
  * orbit is the dashed 1 LD ring), so anything passing within a few lunar
  * distances would land *inside* the rendered globe if it were plotted at true
@@ -293,13 +293,13 @@ export class Ephemeris {
 /** Human-readable distance helper for close approaches. */
 export const auToLd = (au: number): number => (au * AU_KM) / LUNAR_DISTANCE_KM;
 
-/** Act 4 vantage, shared by the camera and by the orrery's near-Earth beacon layout. */
+/** Act 5 vantage, shared by the camera and by the orrery's near-Earth beacon layout. */
 export const ORRERY_VIEW = { psiDeg: 74, elDeg: 34, target: 0.42, dist: 2.3 } as const;
 
 const _viewQ = new THREE.Quaternion();
 
 /**
- * Unit vector from the Act 4 look-at point toward the camera: `psiDeg` around
+ * Unit vector from the Act 5 look-at point toward the camera: `psiDeg` around
  * the ecliptic pole from the Sun→Earth line, `elDeg` above the ecliptic.
  */
 export function orreryViewDir(eph: Ephemeris, psiDeg: number, elDeg: number, out: THREE.Vector3): THREE.Vector3 {

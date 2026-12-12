@@ -54,7 +54,7 @@ body {
   z-index: 0;
 }
 
-/* ── Act 5 imagery ─────────────────────────────────────────────────────── */
+/* ── Act 6 imagery ─────────────────────────────────────────────────────── */
 
 #telescope {
   position: fixed;
@@ -245,7 +245,7 @@ body {
   color: #d9f4ff;
 }
 
-/* Act 2: the home pin */
+/* Act 3: the home pin */
 
 .lbl--home {
   font-size: 1.3rem;
@@ -273,7 +273,7 @@ body {
   color: var(--violet);
 }
 
-/* Act 3: name tags on the celestial sphere, tinted by alert kind */
+/* Act 4: name tags on the celestial sphere, tinted by alert kind */
 
 .lbl--gcn {
   font-size: 1.14rem;
@@ -301,7 +301,7 @@ body {
 .lbl--k-OTHER .lbl-dot,
 .lbl--k-OTHER .lbl-m { color: var(--ink-2); }
 
-/* Act 4: asteroid call-outs — the diamond matches the beacon it names */
+/* Act 5: asteroid call-outs — the diamond matches the beacon it names */
 
 .lbl--neo {
   font-size: 1.16rem;
@@ -506,15 +506,15 @@ body {
 }
 
 #hud[data-act='1'] .panel[data-act='1'],
-#hud[data-act='2'] .panel[data-act='2'],
 #hud[data-act='3'] .panel[data-act='3'],
-#hud[data-act='4'] .panel[data-act='4'] {
+#hud[data-act='4'] .panel[data-act='4'],
+#hud[data-act='5'] .panel[data-act='5'] {
   opacity: 1;
   transform: none;
 }
 
-#hud[data-act='5'].has-image .panel[data-act='5'],
-#hud[data-act='5'].has-image .radar {
+#hud[data-act='6'].has-image .panel[data-act='6'],
+#hud[data-act='6'].has-image .radar {
   opacity: 1;
   transform: none;
 }
@@ -597,7 +597,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Act 2 — overhead right now */
+/* Act 3 — overhead right now */
 
 .pill {
   display: inline-flex;
@@ -686,7 +686,7 @@ body {
 .gold { color: var(--gold) !important; }
 .amber { color: var(--amber) !important; }
 
-/* Act 3 — alert feed */
+/* Act 4 — alert feed */
 
 .feed {
   margin-top: 1.35rem;
@@ -796,7 +796,7 @@ body {
   background: radial-gradient(ellipse 62% 70% at 50% 62%, rgba(2, 4, 9, 0.7) 0%, rgba(2, 4, 9, 0) 100%);
 }
 
-#hud[data-act='3'] .timeline {
+#hud[data-act='4'] .timeline {
   opacity: 0.62;
   transform: none;
 }
@@ -994,7 +994,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Act 4 — orrery */
+/* Act 5 — orrery */
 
 .helio-line {
   display: flex;
@@ -1109,7 +1109,7 @@ body {
   background: var(--cyan);
 }
 
-/* Act 5 — telescope caption */
+/* Act 6 — telescope caption */
 
 .panel--tele {
   max-width: 62rem;

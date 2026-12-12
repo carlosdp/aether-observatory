@@ -9,7 +9,7 @@
 import type { DataStore } from '../api';
 import type { HomeLocation } from '../config';
 import { nowMs } from '../config';
-import { ACT_NAMES, ACT_NUMERALS, type Director } from '../director';
+import { ACT_COUNT, ACT_NAMES, ACT_NUMERALS, type Director } from '../director';
 import type { Ephemeris } from '../astro';
 import type { Cascade } from '../scene/cascade';
 import type { AlertEntry, CelestialDome } from '../scene/celestial';
@@ -50,7 +50,7 @@ const TEMPLATE = /* html */ `
   <div class="status">
     <div class="clock"><span data-k="time">--:--:--</span><i>UTC</i></div>
     <div class="date" data-k="date"></div>
-    <div class="pips" data-k="pips"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pips" data-k="pips">${'<i></i>'.repeat(ACT_COUNT)}</div>
   </div>
 
   <section class="panel panel--earth" data-act="1">
@@ -64,13 +64,13 @@ const TEMPLATE = /* html */ `
     </div>
   </section>
 
-  <section class="panel panel--orbit" data-act="2">
+  <section class="panel panel--orbit" data-act="3">
     <div class="eyebrow"><i class="live-dot"></i>OVERHEAD RIGHT NOW<span class="sep">·</span><span data-k="homeName"></span><span class="dim" data-k="homeCoord"></span></div>
     <div class="pill" data-k="pill"></div>
     <div class="stats" data-k="orbitStats"></div>
   </section>
 
-  <section class="panel panel--alerts" data-act="3">
+  <section class="panel panel--alerts" data-act="4">
     <div class="eyebrow"><i class="live-dot"></i>MULTIMESSENGER ALERTS<span class="sep">·</span>NASA GCN</div>
     <div class="feed" data-k="feed"></div>
   </section>
@@ -87,13 +87,13 @@ const TEMPLATE = /* html */ `
     <div class="tl-event" data-k="tlEvent"></div>
   </section>
 
-  <section class="panel panel--helio" data-act="4">
+  <section class="panel panel--helio" data-act="5">
     <div class="eyebrow"><i class="live-dot"></i>INNER SOLAR SYSTEM<span class="sep">·</span>LIVE EPHEMERIS</div>
     <div class="helio-line" data-k="helio"></div>
     <div class="helio-cme" data-k="cme"></div>
   </section>
 
-  <section class="panel panel--neo" data-act="4">
+  <section class="panel panel--neo" data-act="5">
     <div class="eyebrow neo-kind" data-k="neoKind"></div>
     <div class="neo-id" data-k="neoId"></div>
     <div class="neo-facts" data-k="neoFacts"></div>
@@ -102,7 +102,7 @@ const TEMPLATE = /* html */ `
     <div class="neo-pips" data-k="neoPips"></div>
   </section>
 
-  <section class="panel panel--tele" data-act="5">
+  <section class="panel panel--tele" data-act="6">
     <div class="tele-badges"><span class="tele-kind" data-k="teleKind"></span><span class="badge badge--obs" data-k="teleObs"></span><span class="tele-when" data-k="teleWhen"></span></div>
     <h1 class="tele-title" data-k="teleTitle"></h1>
     <p class="tele-sub" data-k="teleSub"></p>
@@ -110,7 +110,7 @@ const TEMPLATE = /* html */ `
     <div class="tele-credit" data-k="teleCredit"></div>
   </section>
 
-  <aside class="radar" data-act="5">
+  <aside class="radar" data-act="6">
     <svg viewBox="-60 -60 120 120" aria-hidden="true">
       <circle class="r-rim" r="54" />
       <circle class="r-ring" r="41" />
@@ -289,8 +289,8 @@ export class Hud {
       }
     }
 
-    // ── Act 2: overhead right now ──
-    if (d.weights[2] > 0.01 || d.act === 2) {
+    // ── Act 3: overhead right now ──
+    if (d.weights[3] > 0.01 || d.act === 3) {
       const sp = s.sats.spotlight;
       if (sp) {
         const vis = sp.visible ? 'VISIBLE' : sp.sunlit ? 'SUNLIT' : 'IN SHADOW';
@@ -321,15 +321,15 @@ export class Hud {
       this.html('orbitStats', stats.join('<i>·</i>'));
     }
 
-    // ── Act 3: alert feed ──
-    if (d.weights[3] > 0.01 || d.act === 3 || s.cascade.active) {
+    // ── Act 4: alert feed ──
+    if (d.weights[4] > 0.01 || d.act === 4 || s.cascade.active) {
       const rows = s.celestial.feed.map((a) => this.alertRow(a, now, a.key === s.celestial.focusKey)).join('');
       this.html('feed', rows || '<div class="feed-empty">LISTENING FOR ALERTS</div>');
       this.refreshTimeline();
     }
 
-    // ── Act 4: orrery ──
-    if (d.weights[4] > 0.01 || d.act === 4) {
+    // ── Act 5: orrery ──
+    if (d.weights[5] > 0.01 || d.act === 5) {
       const f = s.orrery.focus;
       if (f) {
         this.text('neoKind', f.headline);
@@ -359,9 +359,9 @@ export class Hud {
       this.cls('cme', 'is-alert', Boolean(s.orrery.cmeSummary));
     }
 
-    // ── Act 5: telescope caption + sky locator ──
+    // ── Act 6: telescope caption + sky locator ──
     const item = s.telescope.current;
-    this.root.classList.toggle('has-image', Boolean(item) && d.act === 5);
+    this.root.classList.toggle('has-image', Boolean(item) && d.act === 6);
     if (item) {
       const live = item.kind.startsWith('live');
       const euv = item.kind === 'live-sun';

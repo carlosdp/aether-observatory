@@ -195,7 +195,7 @@ function buildTimeline24h(params: {
     });
   }
 
-  // Chronological ascending order for Act 3 24-Hour Cascade replay sweep
+  // Chronological ascending order for Act 4 24-Hour Cascade replay sweep
   return events.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
 }
 

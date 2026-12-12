@@ -14,7 +14,8 @@ import './style.css';
 import { DataStore } from './api';
 import { Ephemeris } from './astro';
 import { config, nowMs } from './config';
-import { ACT_NAMES, Director } from './director';
+import { ACT_COUNT, ACT_NAMES, Director } from './director';
+import { RaceReplay } from './f1/replay';
 import { Hud } from './hud/hud';
 import { LabelLayer, type KeepOut } from './hud/labels';
 import { Cascade } from './scene/cascade';
@@ -35,9 +36,10 @@ import { clamp } from './util';
 const KEEP_OUT: readonly (readonly KeepOut[])[] = [
   [],
   [],
+  [[0, 0.15, 0.2, 0.74], [0.77, 0.15, 1, 0.38], [0.76, 0.74, 1, 1]], // Act 2: timing, map and car
   [],
-  [[0, 0.64, 0.37, 0.8]], // Act 3: alert feed
-  [[0.7, 0.57, 1, 0.8]], // Act 4: asteroid card
+  [[0, 0.64, 0.37, 0.8]], // Act 4: alert feed
+  [[0.7, 0.57, 1, 0.8]], // Act 5: asteroid card
   [],
 ];
 
@@ -112,11 +114,13 @@ function boot(): void {
   const telescope = new Telescope(teleRoot);
   scene.add(stars.group, earth.root, earth.moon, celestial.group, orrery.group, orrery.ldMesh, telescope.reticle.mesh);
 
-  const director = new Director({ camera, eph, home, telescope, demo: config.demo });
+  const replay = new RaceReplay(hudRoot, labels, config.demo);
+  const director = new Director({ replay, camera, eph, home, telescope, demo: config.demo });
   director.locked = config.lock;
 
   const data = new DataStore();
   const hud = new Hud(hudRoot, { director, data, eph, pulses, dsn, sats, launches, celestial, cascade, orrery, telescope, home: config.home });
+  replay.attach();
   hud.setVisible(config.hud);
   labels.enabled = config.hud;
   labelRoot.classList.toggle('is-hidden', !config.hud);
@@ -166,16 +170,16 @@ function boot(): void {
       return;
     }
     pendingCascade = false;
-    if (director.act !== 3) director.setAct(3, { manual: true });
+    if (director.act !== 4) director.setAct(4, { manual: true });
     cascade.start(config.demo ? 12.5 : 16);
     cascadeRunsThisAct++;
   };
 
   director.onActChange = (act) => {
     cascadeRunsThisAct = 0;
-    if (act !== 3 && cascade.active) cascade.stop();
+    if (act !== 4 && cascade.active) cascade.stop();
   };
-  director.boot(config.cascade && config.act === null ? 3 : config.act);
+  director.boot(config.cascade && config.act === null ? 4 : config.act);
 
   // ── remote / keyboard ──
   const setHud = (v: boolean): void => {
@@ -223,15 +227,18 @@ function boot(): void {
       case 'DPAD_UP':
         switch (director.act) {
           case 2:
-            sats.cycleSpotlight();
+            replay.skip();
             break;
           case 3:
-            celestial.cycleFocus();
+            sats.cycleSpotlight();
             break;
           case 4:
-            orrery.cycleFocus();
+            celestial.cycleFocus();
             break;
           case 5:
+            orrery.cycleFocus();
+            break;
+          case 6:
             telescope.next();
             break;
           default:
@@ -257,6 +264,7 @@ function boot(): void {
       case '3':
       case '4':
       case '5':
+      case '6':
         director.setAct(Number(key), { manual: true });
         return true;
       default:
@@ -271,7 +279,7 @@ function boot(): void {
   window.__aetherKey = (key: string) => void handleKey(String(key));
   window.__aetherSetAct = (act: number, lock?: boolean) => {
     const a = Math.round(Number(act));
-    if (!(a >= 1 && a <= 5)) return;
+    if (!(a >= 1 && a <= ACT_COUNT)) return;
     director.setAct(a, { manual: true });
     if (typeof lock === 'boolean') director.locked = lock;
   };
@@ -330,6 +338,7 @@ function boot(): void {
     state.spotlight = sats.spotlight;
     state.alertFocus = celestial.focusKey;
     state.asteroidFocus = orrery.focus ? { kind: orrery.focus.kind, id: orrery.focus.id, facts: orrery.focus.facts } : null;
+    state.race = director.act === 2 ? replay.state : null;
     state.telescope = {
       item: telescope.current ? { id: telescope.current.id, title: telescope.current.title, kind: telescope.current.kind } : null,
       coverage: Math.round(telescope.coverage * 100) / 100,
@@ -390,36 +399,38 @@ function boot(): void {
     const mix = director.orreryMix;
     const near = 1 - mix;
 
-    // Act 3 plays the 24h cascade once per visit, shortly after the camera settles
+    // Act 4 plays the 24h cascade once per visit, shortly after the camera settles
     if (pendingCascade && cascade.hasEvents) startCascade();
-    if (director.act === 3 && !cascade.active && cascadeRunsThisAct === 0 && cascade.hasEvents && director.actTime > (config.demo ? 2.2 : 8)) {
+    if (director.act === 4 && !cascade.active && cascadeRunsThisAct === 0 && cascade.hasEvents && director.actTime > (config.demo ? 2.2 : 8)) {
       startCascade();
     }
     cascade.update(dt);
     const live = 1 - 0.8 * cascade.dim;
 
-    earth.auroraVisibility = clamp(near * (0.35 + 0.65 * Math.max(W[1], W[2] * 0.8, W[3] * 0.7)), 0, 1);
+    earth.auroraVisibility = clamp(near * (0.35 + 0.65 * Math.max(W[1], W[3] * 0.8, W[4] * 0.7)), 0, 1);
     earth.update(eph, camera, dt, mix);
     const earthScale = earth.root.scale.x;
 
     // each Act's own HUD cards are off limits to floating call-outs
     labels.setKeepOut(KEEP_OUT[director.act]);
 
-    home.update(eph.gmst, near * Math.max(W[2], W[1] * 0.5), near * W[2], camera, near * W[2], earthScale);
-    pulses.update(camera, near * Math.max(W[1], W[2] * 0.5, W[3] * 0.85) * live, near * W[1] * live, earthScale);
-    dsn.update(camera, near * Math.max(W[1], W[2] * 0.22, W[3] * 0.3), near * W[1], earthScale);
-    launches.update(camera, dt, near * Math.max(W[2], W[1] * 0.35), near * W[2], earthScale);
-    sats.update(eph, camera, dt, near * Math.max(W[2], W[1] * 0.6, W[3] * 0.3, W[5] * 0.4), near * W[2], earthScale);
-    celestial.update(camera, dt, near * Math.max(W[3], W[5] * 0.3) * (0.45 + 0.55 * live), near * W[3] * live, earth, !cascade.active);
-    orrery.update(eph, camera, dt, mix, mix * W[4], earth.moonDistance(eph, mix), director.act === 4);
-    telescope.update(dt, eph, W[5]);
+    home.update(eph.gmst, near * Math.max(W[3], W[1] * 0.5), near * W[3], camera, near * W[3], earthScale);
+    pulses.update(camera, near * Math.max(W[1], W[3] * 0.5, W[4] * 0.85) * live, near * W[1] * live, earthScale);
+    dsn.update(camera, near * Math.max(W[1], W[3] * 0.22, W[4] * 0.3), near * W[1], earthScale);
+    launches.update(camera, dt, near * Math.max(W[3], W[1] * 0.35), near * W[3], earthScale);
+    sats.update(eph, camera, dt, near * Math.max(W[3], W[1] * 0.6, W[4] * 0.3, W[6] * 0.4), near * W[3], earthScale);
+    celestial.update(camera, dt, near * Math.max(W[4], W[6] * 0.3) * (0.45 + 0.55 * live), near * W[4] * live, earth, !cascade.active);
+    orrery.update(eph, camera, dt, mix, mix * W[5], earth.moonDistance(eph, mix), director.act === 5);
+    telescope.update(dt, eph, W[6]);
     stars.update(camera, dt, 1);
 
+    replay.update(camera, director.act === 2, W[2]);
     labels.flush();
     hud.frame(dt);
 
     // a fully opaque telescope frame hides the scene: skip the GPU work entirely
-    if (telescope.coverage < 0.999) renderer.render(scene, camera);
+    if (telescope.coverage < 0.999 && replay.coverage < 1) renderer.render(scene, camera);
+    replay.render(renderer);
 
     stateTimer -= dt;
     if (stateTimer <= 0) {

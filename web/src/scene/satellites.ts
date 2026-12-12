@@ -219,7 +219,7 @@ export class SatelliteShell {
     this.spotTrack.clear().commit();
   }
 
-  /** D-pad Up in Act 2: step the spotlight through the hero craft. */
+  /** D-pad Up in Act 3: step the spotlight through the hero craft. */
   cycleSpotlight(): void {
     const pool = this.pool();
     if (!pool.length) return;
@@ -512,7 +512,7 @@ export class SatelliteShell {
       this.pickTimer = 0.5;
     }
 
-    // ── tracking arc + labels (Act 2) ──
+    // ── tracking arc + labels (Act 3) ──
     const s = this.spot;
     if (focus > 0.01 && s && s.ok) {
       const h = this.home.inertial;

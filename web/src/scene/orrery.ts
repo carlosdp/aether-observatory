@@ -1,5 +1,5 @@
 /**
- * Act 4 — Inner Solar System Orrery.
+ * Act 5 — Inner Solar System Orrery.
  *
  * The Sun sits at its true direction and (schematic) distance from Earth, so
  * the same star that lights the globe in Act 1 becomes the hub of the orrery
@@ -832,7 +832,7 @@ export class Orrery {
   }
 
   /**
-   * Keeps every beacon off the globe as seen from the Act 4 vantage (in front
+   * Keeps every beacon off the globe as seen from the Act 5 vantage (in front
    * of it or behind it) and off its neighbours. Ranges are never touched —
    * only bearings — so a beacon's distance from Earth still reads true against
    * the 1 LD ring.
@@ -961,7 +961,7 @@ export class Orrery {
     return this.entries[this.focusIndex] ?? null;
   }
 
-  /** D-pad Up in Act 4: next asteroid. */
+  /** D-pad Up in Act 5: next asteroid. */
   cycleFocus(): void {
     if (!this.entries.length) return;
     this.focusIndex = (this.focusIndex + 1) % this.entries.length;

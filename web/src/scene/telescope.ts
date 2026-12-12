@@ -1,5 +1,5 @@
 /**
- * Act 5 — Deep-Space Telescope Window.
+ * Act 6 — Deep-Space Telescope Window.
  *
  * Two feeds only: the live extreme-ultraviolet Sun (NASA SDO · AIA) and the
  * latest science releases from the Nancy Grace Roman Space Telescope. The
@@ -17,7 +17,7 @@ import { clamp, damp, hash01, latLonToVec3, raDecToVec3, vec3ToRaDec } from '../
 import { PAL, type RGB } from './shared';
 import { SpriteBatch, SHAPE } from './sprites';
 
-/** What Act 5 shows, in interleave order: live extreme-UV Sun, then a Roman release. */
+/** What Act 6 shows, in interleave order: live extreme-UV Sun, then a Roman release. */
 const KIND_ORDER: ReadonlyArray<GalleryItem['kind']> = ['live-sun', 'roman'];
 const ROMAN_BLUE: RGB = [0.5, 0.62, 1.0];
 /** Sub-satellite longitude of GOES-East (GOES-19). */
@@ -135,7 +135,7 @@ export class Telescope {
     return this.queue.length > 0;
   }
 
-  /** Total seconds Act 5 should run for this visit. */
+  /** Total seconds Act 6 should run for this visit. */
   duration(demo: boolean): number {
     if (!this.hasImages) return demo ? 10 : 16;
     const acquire = this.phase === 'idle' ? (demo ? 5 : 9) : this.acquire;
@@ -311,7 +311,7 @@ export class Telescope {
 
     if (this.phase === 'acquire') {
       if (!this.pending) {
-        // Act 5 was entered before the gallery feed arrived (e.g. ?act=5 on boot):
+        // Act 6 was entered before the gallery feed arrived (e.g. ?act=6 on boot):
         // start acquiring as soon as there is something to point at.
         if (this.queue.length) {
           this.queueNext();
